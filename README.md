@@ -49,7 +49,8 @@ https://picture.tianhw.top/api/random
 
 将图片放入 `public/images/` 目录：
 
-- 支持 `.jpg` `.png` `.gif` `.webp` `.bmp` `.tiff`
+- 支持 `.jpg` `.png` `.gif` `.webp` `.bmp` `.tiff` `.svg`
+- SVG 需带 `width`/`height` 或 `viewBox` 才能识别尺寸，否则构建时会被跳过
 - 支持子目录分类，系统递归扫描
 - 无需重命名，自动按比例分类
 
