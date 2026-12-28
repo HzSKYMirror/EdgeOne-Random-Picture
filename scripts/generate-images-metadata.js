@@ -3,7 +3,8 @@ const fsp = require('fs/promises');
 const path = require('path');
 const { imageSize } = require('image-size');
 
-const isImage = (filename) => /\.(jpg|jpeg|png|gif|webp|bmp|tiff)$/i.test(filename);
+const isImage = (filename) => /\.(jpg|jpeg|png|gif|webp|bmp|tiff|svg)$/i.test(filename);
+const isSvg = (filename) => /\.svg$/i.test(filename);
 const SKIP_FILES = new Set(['index.html', 'notfound.jpg']);
 const CONCURRENCY = 8;
 
@@ -56,18 +57,25 @@ async function collectImageFiles(rootDir) {
 async function processImage(filePath, rootDir, thumbDir) {
   const stat = await fsp.stat(filePath);
   const buffer = await fsp.readFile(filePath);
-  const dimensions = imageSize(buffer);
+  const relativePath = path.relative(rootDir, filePath).replace(/\\/g, '/');
 
-  if (!dimensions.width || !dimensions.height) {
-    console.warn(`⚠️ 无法读取尺寸: ${filePath}`);
+  let dimensions;
+  try {
+    dimensions = imageSize(buffer);
+  } catch (err) {
+    console.warn(`⚠️ 无法读取尺寸: ${relativePath} - ${err.message}`);
     return null;
   }
 
-  const relativePath = path.relative(rootDir, filePath).replace(/\\/g, '/');
+  if (!dimensions.width || !dimensions.height) {
+    console.warn(`⚠️ 无法读取尺寸: ${relativePath}`);
+    return null;
+  }
+
   const size = (stat.size / 1024).toFixed(2) + ' KB';
 
-  // 缩略图文件名（子目录用 _ 替代 /）
-  const thumbFileName = relativePath.replace(/\//g, '_');
+  // 缩略图文件名（子目录用 _ 替代 /；SVG 统一输出 PNG，sharp 不支持写出 SVG）
+  const thumbFileName = relativePath.replace(/\//g, '_') + (isSvg(relativePath) ? '.png' : '');
   const thumbPath = path.join(thumbDir, thumbFileName);
   let hasThumb = false;
 
